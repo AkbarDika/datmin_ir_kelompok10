@@ -1,0 +1,4 @@
+# Abaikan semua file di dalam folder dokumen, kecuali .gitkeep agar foldernya tetap ikut ke Git
+/dokumen/*
+!/dokumen/.gitkeep
+

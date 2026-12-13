@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Temu Balik Informasi - Arifin & Setiono</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <h2 class="mb-1">🔍 Aplikasi Temu Balik Dokumen Bahasa Indonesia</h2>
+    <p class="text-muted mb-4">Algoritma Stemming: <strong>Arifin & Setiono</strong> | Metode Temu Balik: <strong>TF-IDF + Cosine Similarity</strong></p>
+
+    <!-- KOTAK PENCARIAN QUERY -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="POST">
+                <input type="hidden" name="selected_doc" value="{{ selected_doc }}">
+                <label class="form-label fw-bold">Masukkan Kata Kunci Pencarian (Query):</label>
+                <div class="input-group">
+                    <input type="text" name="query" class="form-control form-control-lg" placeholder="Contoh: pembelajaran mesin pengolahan bahasa..." value="{{ query_input }}">
+                    <button type="submit" class="btn btn-primary px-4 fw-bold">Cari Dokumen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- OUTPUT 6: HASIL PERHITUNGAN KEMIRIPAN QUERY DENGAN SETIAP DOKUMEN -->
+    {% if hasil_ir %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white fw-bold d-flex justify-content-between">
+            <span>🏆 Hasil Perhitungan Kemiripan (Cosine Similarity)</span>
+            <span>Total Dokumen: {{ hasil_ir.ranking|length }}</span>
+        </div>
+        <div class="card-body">
+            <p class="mb-2"><strong>Hasil Preprocessing Query (Kata Dasar):</strong> <code>{{ hasil_ir.query_stemmed }}</code></p>
+            <div style="max-height: 350px; overflow-y: auto;">
+                <table class="table table-bordered table-striped table-sm mb-0">
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th>Peringkat</th>
+                            <th>Nama Dokumen</th>
+                            <th>Dot Product (Q·D)</th>
+                            <th>Panjang Vektor |D|</th>
+                            <th>Skor Cosine Similarity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in hasil_ir.ranking %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                <a href="/?selected_doc={{ row.dokumen }}&query={{ query_input }}" class="text-decoration-none">
+                                    {{ row.dokumen }}
+                                </a>
+                            </td>
+                            <td>{{ row.dot_product }}</td>
+                            <td>{{ row.panjang_d }}</td>
+                            <td class="fw-bold {% if row.skor > 0 %}text-success{% else %}text-muted{% endif %}">
+                                {{ row.skor }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- OUTPUT 1 - 5: LIST FILE, PREPROCESSING, HASIL STEMMING, & JUMLAH KATA DASAR -->
+    {% if daftar_nama_doc %}
+    <div class="row g-4">
+        <!-- KOLOM KIRI: DAFTAR FILE DI DIREKTORI -->
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header fw-bold">📂 Daftar File di Folder ({{ daftar_nama_doc|length }} File)</div>
+                <div class="card-body p-0" style="max-height: 550px; overflow-y: auto;">
+                    <div class="list-group list-group-flush">
+                        {% for nama in daftar_nama_doc %}
+                        <a href="/?selected_doc={{ nama }}&query={{ query_input }}"
+                           class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if nama == selected_doc %}active{% endif %}">
+                            <span class="text-truncate" style="max-width: 75%;">{{ loop.index }}. {{ nama }}</span>
+                            <span class="badge {% if nama == selected_doc %}bg-light text-primary{% else %}bg-secondary{% endif %} rounded-pill">
+                                {{ hasil_prep_docs[nama].stemming|length }} kata
+                            </span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KOLOM KANAN: DETAIL SATU DOKUMEN TERTENTU -->
+        {% if detail_terpilih %}
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header fw-bold bg-white">
+                    📄 Detail Dokumen Terpilih: <span class="text-primary">{{ selected_doc }}</span>
+                </div>
+                <div class="card-body" style="max-height: 550px; overflow-y: auto;">
+                    <p class="mb-1"><strong>1. Case Folding:</strong></p>
+                    <div class="p-2 bg-light border rounded mb-2 small text-muted">
+                        {{ detail_terpilih.case_folding[:300] }}{% if detail_terpilih.case_folding|length > 300 %}...{% endif %}
+                    </div>
+
+                    <p class="mb-1"><strong>2. Tokenizing ({{ detail_terpilih.tokenizing|length }} token):</strong></p>
+                    <div class="p-2 bg-light border rounded mb-2 small">
+                        {{ detail_terpilih.tokenizing[:25] }}
+                    </div>
+
+                    <p class="mb-1"><strong>3. Filtering ({{ detail_terpilih.filtering|length }} kata):</strong></p>
+                    <div class="p-2 bg-light border rounded mb-3 small">
+                        {{ detail_terpilih.filtering[:25] }}
+                    </div>
+
+                    <div class="row">
+                        <!-- TABEL HASIL STEMMING -->
+                        <div class="col-md-6">
+                            <h6 class="fw-bold">4. Hasil Stemming (Arifin & Setiono)</h6>
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Kata Awal</th>
+                                        <th>Kata Dasar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for awal, dasar in detail_terpilih.pasangan_stemming %}
+                                    <tr>
+                                        <td>{{ awal }}</td>
+                                        <td class="fw-bold text-primary">{{ dasar }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- TABEL KATA DASAR & JUMLAHNYA -->
+                        <div class="col-md-6">
+                            <h6 class="fw-bold">5. Kata Dasar & Jumlah ({{ detail_terpilih.frekuensi|length }} unik)</h6>
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Kata Dasar</th>
+                                        <th>Jumlah</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for kata, jumlah in detail_terpilih.frekuensi.items() %}
+                                    <tr>
+                                        <td>{{ kata }}</td>
+                                        <td>{{ jumlah }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+        <div class="alert alert-warning">Belum ada file (.txt, .pdf, .docx, .doc) di dalam folder <code>./dokumen</code>.</div>
+    {% endif %}
+</div>
+</body>
+</html>
